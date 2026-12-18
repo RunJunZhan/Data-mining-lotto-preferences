@@ -1,0 +1,87 @@
+{
+ "n_train": 1730,
+ "n_used": 1680,
+ "first": "2007-01-02",
+ "last": "2022-12-30",
+ "bets_mean": 3188042.0317919077,
+ "bets_min": 1392173.0,
+ "bets_max": 60263039.0,
+ "normal_mean": 52270.628901734104,
+ "normal_min": 21397,
+ "normal_max": 961375,
+ "pop_mean": -0.0052394129701245915,
+ "pop_sd": 0.08571182005563432,
+ "pop_min": -0.2271479145453397,
+ "pop_max": 0.3060671903784687,
+ "hot_rate": 0.44335260115606934,
+ "n_test": 465
+}
+
+EDA Spearman: low31 +0.588, low12 +0.554, num_sum -0.678, end8 +0.137, end4 -0.112, end6 -0.018, end9 -0.018, n_4_14_44 -0.111, consec -0.043, same_tail -0.034, n_ap3 +0.106, n_odd_extreme +0.054, month_drawn +0.203, day_drawn +0.142, log_bets +0.066, in_last1 -0.284, in_last2 -0.292, in_last3 -0.301, in_last5 -0.253, in_last10 -0.145, prev_special -0.022, freq50 +0.094, gap_mean +0.209, gap_max +0.077, n_cold20 +0.038
+redundancy: {'low31~num_sum': -0.831, 'low31~low12': 0.416, 'in_last1~in_last2': 0.696, 'freq50~gap_mean': -0.375}
+
+Ridge tuning: {0.01: 0.8119, 0.1: 0.8119, 1: 0.812, 3: 0.812, 10: 0.8121, 30: 0.8121, 100: 0.811, 300: 0.8033, 1000: 0.752} best 10
+
+MAIN (pooled R2 | fold mean±sd | RMSE | rho | P | R)
+  Trivial: pop = 0                   -0.007 | -0.013±0.015 | 0.0833 | nan | nan | 0.000
+  Trivial: train mean                -0.003 | -0.008±0.012 | 0.0832 | -0.009 | nan | 0.000
+  Simple: OLS on #<=31               +0.385 | +0.379±0.050 | 0.0651 | 0.590 | 0.605 | 0.873
+  Simple: OLS on sum                 +0.540 | +0.533±0.077 | 0.0563 | 0.735 | 0.737 | 0.821
+  Strong: GBM, raw columns           +0.698 | +0.692±0.070 | 0.0457 | 0.817 | 0.805 | 0.792
+  Strong: Ridge, 49 one-hot          +0.694 | +0.687±0.073 | 0.0460 | 0.833 | 0.777 | 0.834
+  Ours: Ridge, Set C w/o history     +0.708 | +0.701±0.075 | 0.0449 | 0.839 | 0.769 | 0.823
+  Ours: Ridge, Set C                 +0.812 | +0.809±0.035 | 0.0360 | 0.906 | 0.824 | 0.888
+  Ours: GBM, Set C                   +0.799 | +0.796±0.032 | 0.0373 | 0.897 | 0.853 | 0.873
+
+significance: {"paired_t": {"t": 6.90595779526721, "p": 0.00023009424239793714}, "boot_ci_r2_gap": [0.08971249950063703, 0.1480682729716756], "boot_ci_vs_noDH": [0.07578192865709281, 0.13436962753653878], "boot_ci_ridge_vs_gbm": [-0.003121192408019775, 0.0291382647692818]}
+
+ABLATION
+  Ridge Set A (raw)              0.549  (0.544±0.060)
+  Ridge Set B (top-5 Spearman)   0.545  (0.538±0.070)
+  Ridge Set C (ours)             0.812  (0.809±0.035)
+  Ridge Set B features (last fold): ['num_sum', 'n5', 'low31', 'n4', 'n3']
+  GBM Set A (raw)              0.698  (0.692±0.070)
+  GBM Set B (top-5 Spearman)   0.595  (0.587±0.089)
+  GBM Set C (ours)             0.799  (0.796±0.032)
+  GBM Set B features (last fold): ['num_sum', 'n5', 'low31', 'n4', 'n3']
+  drop group: {'A birthday': 0.0009, 'B superstition': -0.0, 'C slip pattern': 0.0001, 'D context': 0.0108, "D' history": 0.1045, 'E one-hot': 0.1248}
+  forward: {'A': 0.567, '+B': 0.59, '+C': 0.587, '+D': 0.599, '+E': 0.708, "+D'": 0.812}
+
+EFFECTS (scalar model CV R2 = 0.687)
+  low31          perSD +0.0140 [+0.0083,+0.0193]  %/unit +1.24  VIF 5.1
+  low12          perSD +0.0210 [+0.0169,+0.0255]  %/unit +2.17  VIF 3.2
+  num_sum        perSD -0.0304 [-0.0374,-0.0230]  %/unit -0.09  VIF 9.0
+  end8           perSD +0.0118 [+0.0094,+0.0141]  %/unit +1.71  VIF 1.1
+  end4           perSD +0.0028 [-0.0006,+0.0061]  %/unit +0.42  VIF 2.5
+  end6           perSD +0.0008 [-0.0015,+0.0033]  %/unit +0.12  VIF 1.1
+  end9           perSD +0.0045 [+0.0020,+0.0070]  %/unit +0.64  VIF 1.1
+  n_4_14_44      perSD -0.0097 [-0.0132,-0.0060]  %/unit -1.78  VIF 2.4
+  consec         perSD -0.0011 [-0.0034,+0.0014]  %/unit -0.15  VIF 1.0
+  same_tail      perSD -0.0022 [-0.0046,+0.0003]  %/unit -0.29  VIF 1.1
+  n_ap3          perSD +0.0073 [+0.0046,+0.0099]  %/unit +0.98  VIF 1.1
+  n_odd_extreme  perSD +0.0016 [-0.0005,+0.0037]  %/unit +1.16  VIF 1.1
+  month_drawn    perSD +0.0059 [+0.0036,+0.0081]  %/unit +1.77  VIF 1.1
+  day_drawn      perSD +0.0086 [+0.0061,+0.0113]  %/unit +2.62  VIF 1.0
+  log_bets       perSD +0.0005 [-0.0018,+0.0028]  %/unit +0.12  VIF 1.0
+  in_last1       perSD -0.0096 [-0.0126,-0.0066]  %/unit -1.23  VIF 2.1
+  in_last2       perSD -0.0055 [-0.0096,-0.0008]  %/unit -0.49  VIF 4.2
+  in_last3       perSD -0.0091 [-0.0143,-0.0041]  %/unit -0.68  VIF 4.9
+  in_last5       perSD -0.0011 [-0.0060,+0.0032]  %/unit -0.06  VIF 4.1
+  in_last10      perSD +0.0071 [+0.0034,+0.0109]  %/unit +0.29  VIF 2.9
+  prev_special   perSD -0.0046 [-0.0069,-0.0020]  %/unit -1.33  VIF 1.0
+  freq50         perSD +0.0144 [+0.0118,+0.0170]  %/unit +0.27  VIF 1.3
+  gap_mean       perSD +0.0286 [+0.0209,+0.0361]  %/unit +0.94  VIF 9.2
+  gap_max        perSD -0.0103 [-0.0157,-0.0048]  %/unit -0.11  VIF 5.1
+  n_cold20       perSD -0.0029 [-0.0062,+0.0008]  %/unit -0.46  VIF 2.9
+
+SLICES: {"sales_low": {"Strong: Ridge, 49 one-hot": 0.6962830187473271, "Ours: Ridge, Set C": 0.8272284427934167, "Strong: GBM, raw columns": 0.7119534775866033, "slope_actual_on_additive": 1.1379778148320452}, "sales_mid": {"Strong: Ridge, 49 one-hot": 0.6980743023313329, "Ours: Ridge, Set C": 0.8030295223456616, "Strong: GBM, raw columns": 0.6633484404109516, "slope_actual_on_additive": 1.0058373824409845}, "sales_high": {"Strong: Ridge, 49 one-hot": 0.6634340299318959, "Ours: Ridge, Set C": 0.7397459854456802, "Strong: GBM, raw columns": 0.6672304142239543, "slope_actual_on_additive": 0.848849345526867}}
+YEAR R2: {2015: {'Strong: Ridg': 0.692, 'Ours: Ridge,': 0.836}, 2016: {'Strong: Ridg': 0.543, 'Ours: Ridge,': 0.749}, 2017: {'Strong: Ridg': 0.728, 'Ours: Ridge,': 0.825}, 2018: {'Strong: Ridg': 0.664, 'Ours: Ridge,': 0.821}, 2019: {'Strong: Ridg': 0.665, 'Ours: Ridge,': 0.773}, 2020: {'Strong: Ridg': 0.772, 'Ours: Ridge,': 0.81}, 2021: {'Strong: Ridg': 0.667, 'Ours: Ridge,': 0.797}, 2022: {'Strong: Ridg': 0.765, 'Ours: Ridge,': 0.858}}
+
+LARGEST ERRORS:
+   {'date': '2018-10-12', 'numbers': [4, 6, 7, 12, 20, 21], 'special': 29, 'actual': 0.3060671903784687, 'pred': 0.1633108524688129, 'err': 0.14275633790965578, 'in_last1': 0, 'low31': 6, 'bets': 1631837.0}
+   {'date': '2019-12-31', 'numbers': [10, 14, 26, 38, 39, 47], 'special': 8, 'actual': -0.0735149485640976, 'pred': 0.06054277570644705, 'err': -0.13405772427054463, 'in_last1': 0, 'low31': 3, 'bets': 2143198.0}
+   {'date': '2017-06-02', 'numbers': [3, 7, 8, 23, 30, 31], 'special': 32, 'actual': 0.1318392682625951, 'pred': 0.002093038951456613, 'err': 0.1297462293111385, 'in_last1': 3, 'low31': 6, 'bets': 2071551.0}
+   {'date': '2016-05-20', 'numbers': [5, 10, 25, 30, 40, 43], 'special': 26, 'actual': 0.1398292453684331, 'pred': 0.010605628500853231, 'err': 0.12922361686757988, 'in_last1': 0, 'low31': 4, 'bets': 1840323.0}
+   {'date': '2015-04-21', 'numbers': [1, 3, 11, 22, 29, 33], 'special': 30, 'actual': 0.1418013115792762, 'pred': 0.012677060259170089, 'err': 0.1291242513201061, 'in_last1': 1, 'low31': 5, 'bets': 2260949.0}
+resid~bets 0.072 resid~year -0.041
+most popular: [(8, 6.6), (12, 5.6), (9, 5.0), (7, 4.5), (5, 4.1), (10, 3.3)] least: [(46, -4.2), (48, -4.4), (43, -4.4), (49, -4.6), (47, -4.9), (44, -5.0)]

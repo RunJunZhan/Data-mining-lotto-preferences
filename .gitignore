@@ -1,0 +1,10 @@
+# Taiwan Lottery data: terms of use unclear, so only the download script is shared
+data/raw/
+data/processed/
+# archives (Kaggle results / dataset bundle / Overleaf upload) duplicate files already in the repo
+*.zip
+# old report drafts
+report/old/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/

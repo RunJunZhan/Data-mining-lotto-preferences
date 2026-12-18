@@ -1,0 +1,18 @@
+gru  H= 8 K=10: CV R2 0.777 (0.774±0.042), mean epochs 115  [16s]
+gru  H= 8 K=30: CV R2 0.781 (0.777±0.043), mean epochs 135  [33s]
+gru  H= 8 K=50: CV R2 0.782 (0.778±0.043), mean epochs 139  [59s]
+gru  H=16 K=10: CV R2 0.776 (0.773±0.048), mean epochs 111  [71s]
+gru  H=16 K=30: CV R2 0.782 (0.779±0.044), mean epochs 127  [90s]
+gru  H=16 K=50: CV R2 0.782 (0.779±0.044), mean epochs 129  [121s]
+attn H= 8 K=10: CV R2 0.788 (0.786±0.038), mean epochs 330  [231s]
+attn H= 8 K=30: CV R2 0.760 (0.756±0.055), mean epochs 272  [387s]
+attn H= 8 K=50: CV R2 0.760 (0.754±0.057), mean epochs 288  [632s]
+attn H=16 K=10: CV R2 0.778 (0.776±0.045), mean epochs 350  [767s]
+attn H=16 K=30: CV R2 0.757 (0.752±0.057), mean epochs 253  [943s]
+attn H=16 K=50: CV R2 0.762 (0.758±0.054), mean epochs 314  [1269s]
+best config: attn_H8_K10  (device cuda)
+  Ridge A-E (no history)               0.708 (0.701±0.075) rmse 0.0449 rho 0.839 P 0.769 R 0.823
+  Ridge A-E + D'                       0.812 (0.809±0.035) rmse 0.0360 rho 0.906 P 0.824 R 0.888
+  Seq (attn_H8_K10), raw history       0.788 (0.786±0.038) rmse 0.0382 rho 0.892 P 0.819 R 0.883
+  Seq (attn_H8_K10) + D'               0.799 (0.795±0.038) rmse 0.0373 rho 0.898 P 0.815 R 0.881
+significance: {"seq_vs_ridge_full": {"ci": [-0.037661257333541656, -0.011387565970461984], "t": 0.008180742931699958}, "seq_vs_ridge_nohist": {"ci": [0.05628887126581616, 0.10531354308057914]}, "seqdh_vs_ridge_full": {"ci": [-0.018883998224138575, -0.008575506262634296], "t": 0.003111758851795859}}
