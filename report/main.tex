@@ -1,4 +1,4 @@
-% FinalProject_G14_report -- DRAFT v0.2 (2026-12-18), shortened toward the 6-page limit.
+% FinalProject_G14_report -- DRAFT v0.3 (2026-12-19): fits 6 pages (effects table -> forest plot, next-draw table -> text).
 % Compile on Overleaf (pdfLaTeX) inside the official ACL template project
 % (acl.sty, acl_natbib.bst): upload main.tex, custom.bib and figs/.
 % Red \todo{...}: results not yet run or text the team must still decide.
@@ -299,15 +299,12 @@ To learn history from raw draws rather than hand-made windows
 \citep{kang2018sasrec}, we add to the static linear part (E, A--D) a term
 $\sum_{i\in D_t} u(h_{i,t})$, where an encoder shared by all numbers (a GRU or
 one self-attention layer) reads number $i$'s own last $K$ draws (main and
-special indicators) with a 4-d embedding of $i$. A first version that encoded
-the whole draw vector in one state reached only 0.67--0.70. We train with AdamW
-and early stopping on the last 15\% of each training fold, warm-start the
-static part from Ridge, average 3 seeds, and search encoder $\times$
-$H\in\{8,16\}$ $\times$ $K\in\{10,30,50\}$ (12 settings, Kaggle T4 GPU): the
-GRU gives 0.776--0.782, attention 0.788 at $K=10$, $H=8$, but 0.757--0.762 at
-$K\geq30$. We report the best setting; it was chosen on the same folds, so its
-score is slightly optimistic. A factorization machine \citep{rendle2010fm}
-overfit in a pilot (0.46--0.69).
+special indicators) with a 4-d embedding of $i$. We train with AdamW, early
+stopping on the last 15\% of each training fold, a Ridge warm start and 3
+seeds, and search encoder $\times$ $H\in\{8,16\}$ $\times$ $K\in\{10,30,50\}$
+(Kaggle T4 GPU): GRU 0.776--0.782, attention 0.788 at $K=10$, $H=8$. The best
+setting was chosen on the same folds, so its score is slightly optimistic. A
+factorization machine \citep{rendle2010fm} overfit in a pilot (0.46--0.69).
 
 % ---------------------------------------------------------------------------
 \section{Experimental Setup}
@@ -383,15 +380,12 @@ features, not the model.
 The sequential model learns history from the raw draws (0.708 $\rightarrow$
 0.788, CI of the gain $[0.056, 0.105]$) but stays below the hand-made features
 (gap CI $[-0.038, -0.011]$, paired $t$-test $p=0.008$), even when also given
-D$'$ (0.799, CI $[-0.019, -0.009]$). Longer windows do not help (GRU $+0.005$
-from $K=10$ to 50; attention overfits): with 1,000--1,400 draws per fold, the
+D$'$ (0.799, CI $[-0.019, -0.009]$): with 1,000--1,400 draws per fold, the
 network does not rediscover the 50-draw frequency and gap summaries.
-
-F from the 0.5B LLM, built without lottery data, ranks draws with $\rho=0.48$
-(the birthday count: 0.61). Added to the scalar features it raises $R^2$ from
-0.687 to 0.702 (CI $[0.006, 0.023]$); once the one-hot features are present it
-adds nothing ($<10^{-4}$), since F is a fixed weighting of the same 49 numbers.
-F from the 7B model is uninformative ($\rho=0.02$; $R^2$ $-0.01$ alone).
+F from the 0.5B LLM, built without lottery data, raises the scalar model from
+0.687 to 0.702 (CI $[0.006, 0.023]$) but adds nothing once the one-hot
+features are present, since it weights the same 49 numbers. F from the 7B model
+is uninformative ($\rho=0.02$).
 
 \textbf{Test set.} Evaluated once, the final model reaches $R^2$ 0.836 (RMSE
 0.0352, $\rho=0.909$) and 0.81--0.85 in each of the four test years, so it
@@ -428,12 +422,10 @@ by $|\rho|$ inside each training fold.}
 \end{table}
 
 Table~\ref{tab:ablation} fixes the model and folds and changes only the
-features. Set B (sum, count $\leq31$ and three sorted raw numbers) is no better
-than the raw columns: correlation ranking finds the birthday signal and nothing
-else. Set C beats both by more than 0.1, far beyond the fold SD. History
-(D$'$) and identity (E) are each worth 0.10--0.13; A--C add nothing once E is
-present, but A--D alone, without E, reach 0.60, so a few named features carry
-most of what 49 coefficients carry.
+features. Set B (sum, count $\leq31$, three sorted numbers) is no better than
+the raw columns: correlation ranking finds only the birthday signal. Set C
+beats both by more than 0.1, far beyond the fold SD. History (D$'$) and
+identity (E) are each worth 0.10--0.13; A--C add nothing once E is present.
 \textbf{Slices.} The gain over one-hot Ridge holds in every year (2016: 0.54
 $\rightarrow$ 0.75; 2022: 0.77 $\rightarrow$ 0.86) and every sales tercile,
 though $R^2$ is lowest at high sales (0.83, 0.80, 0.74), as H4 predicts.
@@ -442,35 +434,16 @@ though $R^2$ is lowest at high sales (0.83, 0.80, 0.74), as H4 predicts.
 \section{Analysis}
 \label{sec:analysis}
 
-\begin{table}[t]
-\centering\small\setlength{\tabcolsep}{4pt}
-\begin{tabular}{lrrr}
-\toprule
-Feature (per unit) & \% winners & 95\% CI (per SD) & H \\
-\midrule
-count $\leq 12$ & $+2.2$ & $[+.017, +.026]$ & H1 \checkmark \\
-count $\leq 31$ & $+1.2$ & $[+.008, +.019]$ & H1 \checkmark \\
-last digit 8 & $+1.7$ & $[+.009, +.014]$ & H2 \checkmark \\
-4, 14 or 44 & $-1.8$ & $[-.013, -.006]$ & H2 \checkmark \\
-last digit 4 (other) & $+0.4$ & $[-.001, +.006]$ & n.s. \\
-3-term progression & $+1.0$ & $[+.005, +.010]$ & -- \\
-consecutive pair & $-0.2$ & $[-.003, +.001]$ & n.s. \\
-day of date drawn & $+2.6$ & $[+.006, +.011]$ & -- \\
-month of date drawn & $+1.8$ & $[+.004, +.008]$ & -- \\
-log tickets sold & $+0.1$ & $[-.002, +.003]$ & n.s. \\
-in previous draw & $-1.2$ & $[-.013, -.007]$ & H3 \checkmark \\
-prev.\ special drawn & $-1.3$ & $[-.007, -.002]$ & H3 \checkmark \\
-freq.\ in last 50 & $+0.3$ & $[+.012, +.017]$ & -- \\
-\bottomrule
-\end{tabular}
-\caption{Effects from Ridge on the scalar features (A--D, D$'$; CV $R^2$ 0.69).
-Column 2: \% change in three-match winners per unit, others fixed. Column 3:
-per-SD coefficient, 95\% month-block bootstrap CI (1,000 replicates). Sum (VIF
-9.0) and mean gap (VIF 9.2) are collinear and omitted.}
-\label{tab:effects}
-\end{table}
+\begin{figure}[t]
+\centering
+\safegraphics[width=\linewidth]{figs/effects.pdf}
+\caption{Effect of every scalar feature (Ridge on A--D, D$'$, standardized; CV
+$R^2$ 0.69), with 95\% month-block bootstrap CIs (1,000 replicates). Filled:
+CI excludes 0. *Collinear (VIF 9.0, 9.2). Group E is in Fig.~\ref{fig:eda}b.}
+\label{fig:effects}
+\end{figure}
 
-Table~\ref{tab:effects} states effects in winner units.
+Fig.~\ref{fig:effects} shows every effect; we state key ones per unit.
 \textbf{H1 (supported, refined).} Each number $\leq 12$ adds 2.2\% winners on
 top of the $\leq 31$ effect (1.2\%): months matter more than days.
 \textbf{H2 (supported).} An ending 8 adds 1.7\%; each of 4, 14, 44 removes
@@ -492,16 +465,12 @@ mix does shift: per decade the 1--12 effect grows by 0.013 per SD
 ($[0.007, 0.020]$, main effect 0.021), while the lucky 8 ($-0.008$) and the
 last-draw penalty ($+0.008$ toward zero) fade.
 \textbf{H6 (partly).} The 0.5B LLM agrees with real players on direction
-(Spearman 0.47 over the 49 numbers) but exaggerates four- to eightfold (slope
-4.2, SD ratio 8.1): numbers $\leq 12$ fill 34.7\% of its tickets (real 26.6\%,
-random 24.5\%), and 4, 14, 44 only 2.9\% (real 6.0\%). It ignores its persona's
-birthday (10.9\% of tickets vs.\ 12.2\% at random) and over-picks consecutive
-pairs (0.94 vs.\ 0.61 per ticket). The 7B model is worse: its per-number rates
-are unrelated to real players' (Spearman 0.02), only 46.8\% of its tickets
-are distinct (\{12, 17, 23, 37, 41, 49\} appears 127 times in 3,000), its
-persona's birth day is in 45.3\% of tickets, and when shown a ``last draw'' it
-copies 5.8 of the 6 numbers, while real players choose the last draw's numbers
-3\% less often than random play. LLMs know the stereotypes, not the behavior.
+(Spearman 0.47 over the 49 numbers) but exaggerates four- to eightfold:
+numbers $\leq 12$ fill 34.7\% of its tickets (real 26.6\%, random 24.5\%). The
+7B model is worse: its per-number rates are unrelated to real players'
+(Spearman 0.02), only 46.8\% of its tickets are distinct, and shown a ``last
+draw'' it copies 5.8 of the 6 numbers, while real players pick them 3\% less
+often than random play. LLMs know the stereotypes, not the behavior.
 \textbf{Practical size.} All effects are small: the most and least popular
 numbers (8 vs.\ 44) differ by about 12\% in winners.
 
@@ -523,107 +492,69 @@ Date & Numbers & Act. & Pred. & Err. \\
 \label{tab:errors}
 \end{table}
 
-Table~\ref{tab:errors} lists the three largest test errors; all are popular
-draws (ranks 3, 15 and 5 of 465) that the model flagged as hot but at half
-their size or less.
-\#1: six numbers $\leq 31$ (sum 82) with the popular 5, 7, 9, drawn the day
-after Christmas; the model subtracts the 14 penalty, yet the draw is the third
-most popular of the test period.
-\#2: six numbers $\leq 31$ with three months (2, 10, 12); one number repeats
-the previous draw and draws the gambler's-fallacy penalty. As in CV, the
-penalty seems to depend on which number repeats.
-\#3: four months (6, 8, 11, 12), two numbers ending in 8 and the draw month
-(December): several preferences stack, and the additive model adds them only
-linearly.
-\textbf{Shared pattern:} 9 of the 10 largest test errors are under-predicted
-popular draws, while the mean error is $+0.001$ and residuals are unrelated to
-sales ($\rho=0.02$). The model compresses the hot end: Ridge shrinks
-coefficients, and preferences were slightly stronger in 2023--2026 (H5). Three
-of the four largest errors fall in Nov.--Dec.\ 2025. Fixes: a calibration slope
-fitted in CV, and a history $\times$ identity interaction.
+Table~\ref{tab:errors} lists the three largest test errors: popular draws
+(ranks 3, 15, 5 of 465) flagged hot but at half their size or less.
+\#1: six numbers $\leq 31$ with the popular 5, 7, 9, the day after Christmas;
+the 14 penalty pulls the prediction down.
+\#2: three months (2, 10, 12); one number repeats the previous draw and draws
+the gambler's-fallacy penalty, which may depend on which number repeats.
+\#3: four months, two endings in 8 and the draw month (December): stacked
+preferences that the additive model adds only linearly.
+\textbf{Shared pattern:} 9 of the 10 largest errors are under-predicted popular
+draws, though the mean error is $+0.001$ and residuals are unrelated to sales
+($\rho=0.02$): Ridge shrinkage compresses the hot end, and preferences were
+slightly stronger in 2023--2026 (H5). Fix: a calibration slope fitted in CV.
 
 \subsection{Using the model before a draw}
 
-\begin{table}[t]
-\centering\small
-\begin{tabular}{lrrr}
-\toprule
-Combination & \pop{} & P(share) & E[share] \\
-\midrule
-Coldest: 40 41 44 46 47 49 & $-0.28$ & 7.8\% & 96.0\% \\
-10th percentile & $-0.10$ & 11.9\% & 93.9\% \\
-Median & $0.00$ & 14.6\% & 92.5\% \\
-90th percentile & $+0.09$ & 17.7\% & 90.9\% \\
-Hottest: 1 7 9 10 11 12 & $+0.28$ & 26.5\% & 86.1\% \\
-\midrule
-1 2 3 4 5 6 (model) & $+0.16$ & 20.7\% & 89.3\% \\
-\bottomrule
-\end{tabular}
-\caption{All 13,983,816 combinations scored for 2023-01-03 with the final
-Ridge model and pre-draw information only. P(share): probability that another
-ticket holds the same combination; E[share]: expected fraction of the jackpot
-kept if it wins (Poisson calibration of \S\ref{sec:data}, 2.14M tickets).}
-\label{tab:use}
-\end{table}
-
-All inputs are known before a draw, so the model, fitted on all training draws,
-can score every combination for the next one (Table~\ref{tab:use}). The coldest
-combinations are high numbers including 44; the hottest are 1--12 plus 7 and 9.
-A jackpot on the coldest is shared with probability 7.8\% vs.\ 26.5\% on the
-hottest, but the expected share differs by only 3 points between the 10th and
-90th percentiles: a real but small benefit. Being additive, the model rates
-1-2-3-4-5-6 only moderately popular (+0.16); such patterned tickets are likely
-far more popular than it implies.
-The test draws confirm the jackpot side: the half the model predicted cold had
-35 jackpot winners and the hot half 59, against 46 each expected under random
-play.
+All inputs are known before a draw, so the final model can score all
+13,983,816 combinations for the next one (2023-01-03, 2.14M tickets, Poisson
+calibration of \S\ref{sec:data}). The coldest, 40-41-44-46-47-49
+($\pop=-0.28$), would share a jackpot with probability 7.8\%; the hottest,
+1-7-9-10-11-12 ($+0.28$), 26.5\%. The expected share kept differs by only 3
+points between the 10th and 90th percentiles (93.9\% vs.\ 90.9\%): a real but
+small benefit. On the test draws, the half predicted cold had 35 jackpot
+winners and the hot half 59, against 46 each under random play.
 
 % ---------------------------------------------------------------------------
 \section{Conclusion and Limitations}
 
 Public winner counts recover how Taiwanese players choose lotto numbers: we
 explain 81\% of the variance in draw popularity in CV and 84\% on unseen
-2023--2026 draws (noise ceiling 99.7\%). Months (1--12), the lucky 8,
-avoiding 4/14/44 and avoiding the last draw's numbers are the main patterns,
-they have not weakened in 20 years, and the draw history adds as much as
-number identity. A sequence model does not beat simple history features with
-this much data, and LLM-simulated players cannot replace real data.
+2023--2026 draws. Months (1--12), the lucky 8, avoiding 4/14/44 and avoiding
+the last draw's numbers are the main patterns, they have not weakened in 20
+years, and the draw history adds as much as number identity. Neither a
+sequence model nor LLM-simulated players replace these simple features.
 \textbf{Advice for players:} prefer numbers above 31 and the last draw's
 numbers, and avoid 1--12; this lowers the chance of sharing a jackpot, not of
 losing.
 \textbf{Limitations.} (i) Winner counts reveal only the product of the share of
 conscious pickers and the strength of their preference. (ii) The model is
-additive over the six numbers and misses combination-level patterns. (iii)
-While choosing the topic we computed six simple correlations on all draws,
-including the test period; the test set was used once, after the design was
-fixed. (iv) One country and one game. (v) The LLM results come from one model
-family and one prompt. (vi) The precision threshold assumes a player who wants
-few false alarms; a player who must avoid every hot combination would need a
-recall target instead.
-\textbf{Next experiment:} run the same pipeline on Taiwan's 6/38 game as an
-external check, with a CV-fitted calibration slope to correct the compressed
-hot end (\S\ref{sec:analysis}).
+additive and misses combination-level patterns. (iii) While choosing the topic
+we computed six correlations on all draws, including the test period. (iv) One
+game, one LLM family and one prompt. (v) The precision threshold assumes a
+player who wants few false alarms; one who must avoid every hot combination
+needs a recall target.
+\textbf{Next experiment:} the same pipeline on Taiwan's 6/38 game, with a
+CV-fitted calibration slope for the compressed hot end.
 
 % ---------------------------------------------------------------------------
 \section*{Contributions of Each Member}
 % Roles assigned 2026-12-19 (one coding task + one report part each); team to check.
-\begin{itemize}\setlength\itemsep{0pt}
-\item \zh{林宏儒} (315554047): topic, research question and related work; Introduction, \S2, Conclusion.
-\item \zh{孟令桓} (315551094): data download and cleaning, popularity label and Poisson calibration; \S\ref{sec:data}, Table~\ref{tab:task}; GitHub repository.
-\item \zh{林緯傑} (315551186): exploratory analysis and feature groups A--D$'$; Fig.~\ref{fig:eda}, \S\ref{sec:eda}.
-\item \zh{張筠傑} (315552059): baselines, Ridge and GBM models, $\alpha$ tuning; Fig.~\ref{fig:pipeline}, \S\ref{sec:method}.
-\item \zh{林奕澄} (315554014): sequential model and the Kaggle GPU runs (sequence grid, 7B LLM); sequential-model text in \S\ref{sec:method}--\ref{sec:results}.
-\item \zh{詹景棠} (315554049): evaluation protocol (split, CV, threshold, significance), ablation and the test-set evaluation; \S\ref{sec:setup}--\ref{sec:results}, Tables~\ref{tab:main}--\ref{tab:ablation}.
-\item \zh{詹閏鈞} (315551132): effects, H5, LLM players (group F, H6), error analysis and next-draw scoring; \S\ref{sec:analysis}, Tables~\ref{tab:effects}--\ref{tab:use}.
-\item All members: slides, presentation and proofreading.
+\begin{itemize}\setlength\itemsep{0pt}\setlength\parsep{0pt}\setlength\topsep{2pt}
+\item \zh{林宏儒} (315554047): topic, research question, related work; \S1--2, \S9.
+\item \zh{孟令桓} (315551094): data download, label, Poisson calibration, GitHub; \S\ref{sec:data}.
+\item \zh{林緯傑} (315551186): exploratory analysis, features A--D$'$; \S\ref{sec:eda}, Fig.~\ref{fig:eda}.
+\item \zh{張筠傑} (315552059): baselines, Ridge, GBM, tuning; \S\ref{sec:method}, Fig.~\ref{fig:pipeline}.
+\item \zh{林奕澄} (315554014): sequential model, Kaggle GPU runs (incl.\ 7B LLM); \S\ref{sec:method}.
+\item \zh{詹景棠} (315554049): protocol, ablation, test evaluation; \S\ref{sec:setup}--\ref{sec:results}.
+\item \zh{詹閏鈞} (315551132): effects, H5, LLM players, error analysis; \S\ref{sec:analysis}.
+\item All: slides, presentation, proofreading.
 \end{itemize}
-
-\paragraph{AI usage.}
-We used Claude Code (Claude Opus 5.5) to brainstorm topics, write the download
-and analysis scripts, and draft this report; Qwen2.5-Instruct (0.5B, 7B) served
-only as the simulated players of group F. The team decided the topic, task and
-evaluation protocol and checked every number against the repository's scripts
-and result files.
+\textbf{AI usage.} Claude Code (Claude Opus 5.5) helped brainstorm topics, write
+the scripts and draft this report; Qwen2.5-Instruct only played the simulated
+players of group F. The team decided the topic, task and protocol and checked
+every number against the repository's result files.
 
 \bibliography{custom}
 
