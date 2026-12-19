@@ -1,4 +1,4 @@
-% FinalProject_G14_report -- DRAFT v0.5 (2026-12-19): LLM players (group F, H6) removed for focus; intro example and per-number popularity added.
+% FinalProject_G14_report -- DRAFT v0.6 (2026-12-19): v0.5 (LLM removed, clearer layout) plus a concrete H3 example and winner counts.
 % Compile on Overleaf (pdfLaTeX) inside the official ACL template project
 % (acl.sty, acl_natbib.bst): upload main.tex, custom.bib and figs/.
 % Red \todo{...}: results not yet run or text the team must still decide.
@@ -446,16 +446,23 @@ Fig.~\ref{fig:effects} shows every effect; below we state the key ones per
 unit, as a change in three-match winners.
 
 \paragraph{H1: supported, refined.} Each number $\leq 12$ adds 2.2\% winners
-on top of the $\leq 31$ effect (1.2\%): months matter more than days.
+(about 1,100 per draw) on top of the $\leq 31$ effect (1.2\%): months matter
+more than days.
 
 \paragraph{H2: supported.} An ending 8 adds 1.7\%; each of 4, 14, 44 removes
 1.8\%, while 24 and 34 are not avoided: the unlucky effect is tied to specific
 numbers, not the digit.
 
 \paragraph{H3: supported, with a twist.} Each number repeated from the last
-draw removes 1.2\% (gambler's fallacy, as in \citealp{clotfelter1993gambler}),
-but frequency over 50 draws is positive: players avoid what was just drawn and
-chase what is often drawn.
+draw removes 1.2\%, about 600 of the 52,000 winners of an average draw
+(gambler's fallacy, as in \citealp{clotfelter1993gambler}). In raw terms,
+draws with no repeat have 2.1\% more winners than random play and draws with
+two or three repeats 4\% fewer, although their numbers are equally popular on
+average. For example, 2010-05-18 drew 3 6 14 27 28 33, five numbers $\leq 31$
+whose per-number popularity (Fig.~\ref{fig:eda}b) adds up to +7.8\%; but 3, 6
+and 28 had been drawn four days earlier, and winners were 3.0\% below random
+play. Frequency over 50 draws, in contrast, is positive: players avoid what was
+just drawn and chase what is often drawn.
 
 \paragraph{H4: partly.} Sales have no main effect, but preferences are weaker
 in high-sales draws (\S\ref{sec:eda}, \S\ref{sec:results}); winner counts
