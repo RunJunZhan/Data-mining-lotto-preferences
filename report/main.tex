@@ -1,4 +1,4 @@
-% FinalProject_G14_report -- DRAFT v0.3 (2026-12-19): fits 6 pages (effects table -> forest plot, next-draw table -> text).
+% FinalProject_G14_report -- DRAFT v0.4 (2026-12-19): v0.3 fit 6 pages with room to spare; restored the next-draw table and some cut details.
 % Compile on Overleaf (pdfLaTeX) inside the official ACL template project
 % (acl.sty, acl_natbib.bst): upload main.tex, custom.bib and figs/.
 % Red \todo{...}: results not yet run or text the team must still decide.
@@ -425,7 +425,9 @@ Table~\ref{tab:ablation} fixes the model and folds and changes only the
 features. Set B (sum, count $\leq31$, three sorted numbers) is no better than
 the raw columns: correlation ranking finds only the birthday signal. Set C
 beats both by more than 0.1, far beyond the fold SD. History (D$'$) and
-identity (E) are each worth 0.10--0.13; A--C add nothing once E is present.
+identity (E) are each worth 0.10--0.13; A--C add nothing once E is present,
+but A--D alone, without E, reach 0.60, so a few named features carry most of
+what 49 coefficients carry.
 \textbf{Slices.} The gain over one-hot Ridge holds in every year (2016: 0.54
 $\rightarrow$ 0.75; 2022: 0.77 $\rightarrow$ 0.86) and every sales tercile,
 though $R^2$ is lowest at high sales (0.83, 0.80, 0.74), as H4 predicts.
@@ -466,9 +468,12 @@ mix does shift: per decade the 1--12 effect grows by 0.013 per SD
 last-draw penalty ($+0.008$ toward zero) fade.
 \textbf{H6 (partly).} The 0.5B LLM agrees with real players on direction
 (Spearman 0.47 over the 49 numbers) but exaggerates four- to eightfold:
-numbers $\leq 12$ fill 34.7\% of its tickets (real 26.6\%, random 24.5\%). The
-7B model is worse: its per-number rates are unrelated to real players'
-(Spearman 0.02), only 46.8\% of its tickets are distinct, and shown a ``last
+numbers $\leq 12$ fill 34.7\% of its tickets (real 26.6\%, random 24.5\%), and
+4, 14, 44 only 2.9\% (real 6.0\%). It ignores its persona's birthday (10.9\% of
+tickets vs.\ 12.2\% at random) and over-picks consecutive pairs (0.94 vs.\ 0.61
+per ticket). The 7B model is worse: its per-number rates are unrelated to real
+players' (Spearman 0.02), only 46.8\% of its tickets are distinct
+(\{12, 17, 23, 37, 41, 49\} appears 127 times in 3,000), and shown a ``last
 draw'' it copies 5.8 of the 6 numbers, while real players pick them 3\% less
 often than random play. LLMs know the stereotypes, not the behavior.
 \textbf{Practical size.} All effects are small: the most and least popular
@@ -494,27 +499,54 @@ Date & Numbers & Act. & Pred. & Err. \\
 
 Table~\ref{tab:errors} lists the three largest test errors: popular draws
 (ranks 3, 15, 5 of 465) flagged hot but at half their size or less.
-\#1: six numbers $\leq 31$ with the popular 5, 7, 9, the day after Christmas;
-the 14 penalty pulls the prediction down.
-\#2: three months (2, 10, 12); one number repeats the previous draw and draws
-the gambler's-fallacy penalty, which may depend on which number repeats.
+\#1: six numbers $\leq 31$ (sum 82) with the popular 5, 7, 9, the day after
+Christmas; the model subtracts the 14 penalty, yet the draw is the third most
+popular of the test period.
+\#2: six numbers $\leq 31$ with three months (2, 10, 12); one number repeats
+the previous draw and draws the gambler's-fallacy penalty, which, as in CV,
+seems to depend on which number repeats.
 \#3: four months, two endings in 8 and the draw month (December): stacked
 preferences that the additive model adds only linearly.
 \textbf{Shared pattern:} 9 of the 10 largest errors are under-predicted popular
 draws, though the mean error is $+0.001$ and residuals are unrelated to sales
 ($\rho=0.02$): Ridge shrinkage compresses the hot end, and preferences were
-slightly stronger in 2023--2026 (H5). Fix: a calibration slope fitted in CV.
+slightly stronger in 2023--2026 (H5). Three of the four largest errors fall in
+Nov.--Dec.\ 2025. Fixes: a calibration slope fitted in CV, and a history
+$\times$ identity interaction.
 
 \subsection{Using the model before a draw}
 
-All inputs are known before a draw, so the final model can score all
-13,983,816 combinations for the next one (2023-01-03, 2.14M tickets, Poisson
-calibration of \S\ref{sec:data}). The coldest, 40-41-44-46-47-49
-($\pop=-0.28$), would share a jackpot with probability 7.8\%; the hottest,
-1-7-9-10-11-12 ($+0.28$), 26.5\%. The expected share kept differs by only 3
-points between the 10th and 90th percentiles (93.9\% vs.\ 90.9\%): a real but
-small benefit. On the test draws, the half predicted cold had 35 jackpot
-winners and the hot half 59, against 46 each under random play.
+\begin{table}[t]
+\centering\small
+\begin{tabular}{lrrr}
+\toprule
+Combination & \pop{} & P(share) & E[share] \\
+\midrule
+Coldest: 40 41 44 46 47 49 & $-0.28$ & 7.8\% & 96.0\% \\
+10th percentile & $-0.10$ & 11.9\% & 93.9\% \\
+Median & $0.00$ & 14.6\% & 92.5\% \\
+90th percentile & $+0.09$ & 17.7\% & 90.9\% \\
+Hottest: 1 7 9 10 11 12 & $+0.28$ & 26.5\% & 86.1\% \\
+\midrule
+1 2 3 4 5 6 (model) & $+0.16$ & 20.7\% & 89.3\% \\
+\bottomrule
+\end{tabular}
+\caption{All 13,983,816 combinations scored for 2023-01-03 with the final
+model and pre-draw information only. P(share): probability that another ticket
+holds the same combination; E[share]: expected fraction of the jackpot kept if
+it wins (Poisson calibration of \S\ref{sec:data}, 2.14M tickets).}
+\label{tab:use}
+\end{table}
+
+All inputs are known before a draw, so the final model can score every
+combination for the next one (Table~\ref{tab:use}). The coldest combinations
+are high numbers including 44; the hottest are 1--12 plus 7 and 9. A jackpot
+on the coldest is shared with probability 7.8\% vs.\ 26.5\% on the hottest, but
+the expected share differs by only 3 points between the 10th and 90th
+percentiles: a real but small benefit. Being additive, the model rates
+1-2-3-4-5-6 only moderately popular; such patterned tickets are likely far more
+popular than it implies. On the test draws, the half predicted cold had 35
+jackpot winners and the hot half 59, against 46 each under random play.
 
 % ---------------------------------------------------------------------------
 \section{Conclusion and Limitations}
@@ -531,7 +563,8 @@ losing.
 \textbf{Limitations.} (i) Winner counts reveal only the product of the share of
 conscious pickers and the strength of their preference. (ii) The model is
 additive and misses combination-level patterns. (iii) While choosing the topic
-we computed six correlations on all draws, including the test period. (iv) One
+we computed six correlations on all draws, including the test period; the test
+set was used once, after the design was fixed. (iv) One
 game, one LLM family and one prompt. (v) The precision threshold assumes a
 player who wants few false alarms; one who must avoid every hot combination
 needs a recall target.

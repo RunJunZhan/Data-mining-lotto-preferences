@@ -339,3 +339,4 @@ Related Work 還需要補：台灣或華人地區的彩券選號研究（目前�
 | 2026-12-18 | 先把設計凍結（Ridge α=10、A–E＋D′、hot = 預測 pop>0、precision ≥ 0.80），再跑測試集**一次**：最終模型 test R² 0.836、precision 0.829；H5 分析（只用訓練期）；錯誤分析改用測試集最大誤差；修正給玩家的建議（上期號碼較冷門，應該「選」而不是「避開」） | 測試集已經用過，之後不能再依測試結果改任何設計。序列模型本機沒有 torch，沒跑測試（CV 已輸給 Ridge） |
 | 2026-12-19 | 建立 GitHub repo（`RunJunZhan/Data-mining-lotto-preferences`，公開），連結填入 report 第一頁；重新分配組員分工（每人一項程式工作＋一段 report）；README 補上結果與重跑指令 | repo 不放 `data/raw/`、`data/processed/` 和 zip 檔；分工是重新分配的，組員要看過 |
 | 2026-12-19 | report v0.3：Overleaf 編譯後內文到第 7 頁左欄中，超出約半欄。效果表改成 forest plot（列出全部 25 個 scalar 特徵，符合 spec「最終模型每個特徵」）；開獎前打分的表改成文字；縮短 H6、錯誤分析、結論、貢獻 | 需重新編譯確認是否在 6 頁內 |
+| 2026-12-19 | report v0.4：v0.3 編譯後內文＋references 都在 6 頁內（但當次 Fig. 3 檔案沒上傳，顯示 missing file）。補回開獎前打分表（Table 6）、H6 細節、錯誤分析細節、ablation 一句、限制 (iii) 一句，讓 references 排到第 7 頁 | 已編譯確認：Fig. 3 正常，內文到第 6 頁右欄底，references 延續到第 7 頁 |
