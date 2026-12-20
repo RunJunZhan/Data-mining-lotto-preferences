@@ -1,4 +1,4 @@
-% FinalProject_G14_report -- DRAFT v0.7 (2026-12-20): v0.6 plus fixes for the 2026-12-20 LLM judge (pilot disclosure, defaults, consistency).
+% FinalProject_G14_report -- DRAFT v0.8 (2026-12-21): v0.7 plus training-only CV follow-ups (src/judge_followup_cv.py): ablation tests, Set B k, GBM grid, failed hot-end fixes.
 % Compile on Overleaf (pdfLaTeX) inside the official ACL template project
 % (acl.sty, acl_natbib.bst): upload main.tex, custom.bib and figs/.
 % Red \todo{...}: results not yet run or text the team must still decide.
@@ -289,7 +289,7 @@ Effects in \S\ref{sec:eda} are close to additive over the six numbers
 \textbf{Ridge regression} \citep{hoerl1970ridge} on all groups; its
 coefficients read directly as popularity in log-winner units. Gradient boosting
 \citep{friedman2001gbm} (scikit-learn \texttt{HistGradientBoosting}, depth 3,
-300 trees, learning rate 0.05; kept shallow and not tuned) tests for interactions such as H4. The Ridge
+300 trees, learning rate 0.05) tests for interactions such as H4. The Ridge
 penalty was chosen from $\alpha\in[0.01,1000]$ by the CV of \S\ref{sec:setup}:
 $R^2$ is flat at 0.812 for $\alpha\leq30$ and falls to 0.752 at 1000; we use
 $\alpha=10$.
@@ -302,9 +302,8 @@ one self-attention layer) reads number $i$'s own last $K$ draws (main and
 special indicators) with a 4-d embedding of $i$. We train with AdamW
 and early stopping on the last 15\% of each training fold, warm-start the
 static part from Ridge, average 3 seeds, and search encoder $\times$
-$H\in\{8,16\}$ $\times$ $K\in\{10,30,50\}$ (12 settings, Kaggle T4 GPU): the
-GRU gives 0.776--0.782, attention 0.788 at $K=10$, $H=8$, but 0.757--0.762 at
-$K\geq30$. The best setting was chosen on the same folds (not nested), so its score is
+$H\in\{8,16\}$ $\times$ $K\in\{10,30,50\}$ (12 settings, Kaggle T4 GPU); attention with
+$K=10$, $H=8$ is best, chosen on the same folds (not nested), so its score is
 slightly optimistic. A
 factorization machine \citep{rendle2010fm} overfit in a pilot (0.46--0.69).
 
@@ -360,8 +359,6 @@ Ours: GBM, A--E + D$'$ & 0.799 & $0.796\pm0.032$ & 0.0373 & 0.897 & \textbf{0.85
 Ours: Ridge, A--E + D$'$ (final) & \textbf{0.812} & $\mathbf{0.809\pm0.035}$ & \textbf{0.0360} & \textbf{0.906} & 0.824 & \textbf{0.888} & \textbf{0.836} \\
 Ours: Sequential (attention, $K=10$) & 0.788 & $0.786\pm0.038$ & 0.0382 & 0.892 & 0.819 & 0.883 & -- \\
 \quad + D$'$ & 0.799 & $0.795\pm0.038$ & 0.0373 & 0.898 & 0.815 & 0.881 & -- \\
-\midrule
-Ridge, A--D + D$'$ (no one-hot; Fig.~\ref{fig:effects}) & 0.687 & $0.679\pm0.068$ & 0.0464 & 0.832 & 0.780 & 0.836 & 0.715 \\
 \bottomrule
 \end{tabular}
 \caption{Yearly expanding-window CV over 2015--2022 (8 folds, 888 draws, 43\%
@@ -373,13 +370,14 @@ Bold: best value per column.}
 \end{table*}
 
 Table~\ref{tab:main} compares all methods. Both strong baselines reach about
-0.70, so knowing which numbers were drawn recovers most of the static preference.
+0.70: which numbers were drawn carries most of the static preference.
 Ridge on all features reaches 0.812 and beats the strong baselines in all 8
 folds (paired $t=6.91$, $p=0.0002$ vs.\ one-hot Ridge; bootstrap 95\% CI of the
 $R^2$ gap $[0.090, 0.148]$). Its precision (0.824) meets the threshold; one-hot
 Ridge (0.777) and the simple models do not. GBM on the same features is not
-significantly different (gap CI $[-0.003, 0.029]$): the gain comes from the
-features, not the model.
+significantly different (gap CI $[-0.003, 0.029]$), nor is the best of 18 GBM
+settings ($+0.009$, $[-0.007, 0.025]$): the gain comes from the features, not
+the model.
 
 The sequential model does learn history from the raw draws: it raises $R^2$
 from 0.708 to 0.788 (CI of the gain $[0.056, 0.105]$). It still stays below the
@@ -391,9 +389,9 @@ hand-made features (gap CI $[-0.038, -0.011]$), even when also given D$'$
 0.0352, $\rho=0.909$) and 0.81--0.85 in each of the four test years. Its precision (0.829, month-block
 bootstrap CI $[0.77, 0.88]$, recall 0.874) meets the threshold. It beats
 one-hot Ridge by 0.061 ($[0.030, 0.093]$) and raw-column GBM by 0.033
-($[0.002, 0.065]$), and ties GBM on the same features (0.835). Unlike in CV,
-the two strong baselines also pass the precision threshold on the test set
-(0.84 each), so our gain lies in $R^2$ and ranking.
+($[0.002, 0.065]$), and ties GBM on the same features (0.835). Both strong
+baselines also pass the threshold here (0.84), so our gain lies in $R^2$ and
+ranking.
 
 \subsection{Feature ablation}
 
@@ -416,17 +414,19 @@ Groups A--D only & $0.599$ & -- \\
 \bottomrule
 \end{tabular}
 \caption{Ablation: pooled CV $R^2$ (fold SD). Set B ranks all scalar features
-by $|\rho|$ inside each training fold; $k=5$ was fixed in advance, not tuned.}
+by $|\rho|$ inside each training fold and keeps $k=5$.}
 \label{tab:ablation}
 \end{table}
 
 Table~\ref{tab:ablation} fixes the model and folds and changes only the
 features. Set B (sum, count $\leq31$, three sorted numbers) is no better than
 the raw columns: correlation ranking finds only the birthday signal. Set C
-beats both by more than 0.1, far beyond the fold SD. History (D$'$) and
-identity (E) are each worth 0.10--0.13; A--C add nothing once E is present,
-but A--D alone, without E, reach 0.60 (Table~\ref{tab:ablation}), so a few named features carry most of
-what 49 coefficients carry.
+beats both in all 8 folds for both models (paired $p\leq0.0003$; bootstrap CIs
+exclude 0). B catches up only by keeping nearly all our features ($k=34$: Ridge
+0.76, GBM 0.81), so the gain lies in the features, not their selection.
+History (D$'$) and identity (E) are each worth 0.10--0.13 ($p<0.001$); A--C add nothing once E is present,
+yet A--D alone reach 0.60: a few named features carry most of what 49
+coefficients carry.
 
 \paragraph{Slices.} The gain over one-hot Ridge holds in every year and every
 sales tercile, though
@@ -461,10 +461,9 @@ draw removes 1.2\%, about 600 of the 52,000 winners of an average draw
 (gambler's fallacy, as in \citealp{clotfelter1993gambler}). In raw terms,
 draws with no repeat have 2.1\% more winners than random play and draws with
 two or three repeats 4\% fewer, although their numbers are equally popular on
-average. For example, 2010-05-18 drew 3 6 14 27 28 33, five numbers $\leq 31$
-whose per-number popularity (Fig.~\ref{fig:eda}b) adds up to +7.8\%; but 3, 6
-and 28 had been drawn four days earlier, and winners were 3.0\% below random
-play. Frequency over 50 draws, in contrast, is positive: players avoid what was
+average. For example, 2010-05-18 (3 6 14 27 28 33) looks popular by its numbers
+(+7.8\%, Fig.~\ref{fig:eda}b), but 3, 6 and 28 had been drawn four days
+earlier, and winners were 3.0\% below random play. Frequency over 50 draws, in contrast, is positive: players avoid what was
 just drawn and chase what is often drawn.
 
 \paragraph{H4: partly.} Sales have no main effect, but preferences are weaker
@@ -515,9 +514,11 @@ adds only linearly.
 
 The errors share a pattern: 9 of the 10 largest (Table~\ref{tab:errors} shows
 three) are under-predicted popular draws, although the mean error is $+0.001$ and residuals are unrelated to sales
-($\rho=0.02$). Ridge shrinkage compresses the hot end, and preferences were
-slightly stronger in 2023--2026 (H5). A calibration slope fitted in CV and a
-history $\times$ identity interaction could fix this.
+($\rho=0.02$). Two fixes fail in CV: the slope of actual on predicted is
+already 1.00, and a nested calibration slope and a history $\times$ identity
+interaction lower $R^2$ by 0.003 and 0.009 (CIs exclude 0). The miss lies at
+the hot tail (top decile under-predicted by 0.04 in CV too), and preferences
+were stronger in 2023--2026 (H5).
 
 \subsection{Using the model before a draw}
 
@@ -576,8 +577,8 @@ motivated the topic; all design choices were made in training CV. (iv) One count
 player who wants few false alarms; one who must avoid every hot combination
 needs a recall target.
 \textbf{Next experiment:} the same pipeline on Taiwan's 6/38 game, with a
-CV-fitted calibration slope for the compressed hot end, and 2027 draws as an
-untouched holdout.
+tail-weighted loss for the hottest draws, and 2027 draws as an untouched
+holdout.
 
 % ---------------------------------------------------------------------------
 \section*{Contributions of Each Member}
