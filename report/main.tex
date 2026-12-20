@@ -65,7 +65,7 @@ with one. We turn this deviation into a popularity index and predict it for
 1,730 draws (2007--2022) from the drawn numbers and the draw history players
 saw. Birthday, superstition and per-number features reach a cross-validated
 $R^2$ of 0.71; draw-history features raise it to 0.81 (95\% CI of the gain
-[0.09, 0.15]), mainly through a gambler's-fallacy effect: each number repeated
+[0.08, 0.13]), mainly through a gambler's-fallacy effect: each number repeated
 from the last draw removes 1.2\% of the winners. A per-number attention model
 over the raw history reaches 0.79 and does not beat these features. The most
 popular numbers are 8, 12 and 9, the least popular 44, 47 and 49. On 465 held-out draws
@@ -376,7 +376,7 @@ folds (paired $t=6.91$, $p=0.0002$ vs.\ one-hot Ridge; bootstrap 95\% CI of the
 $R^2$ gap $[0.090, 0.148]$). Its precision (0.824) meets the threshold; one-hot
 Ridge (0.777) and the simple models do not. GBM on the same features is not
 significantly different (gap CI $[-0.003, 0.029]$), nor is the best of 18 GBM
-settings ($+0.009$, $[-0.007, 0.025]$): the gain comes from the features, not
+settings (0.821, gap CI $[-0.025, 0.007]$): the gain comes from the features, not
 the model.
 
 The sequential model does learn history from the raw draws: it raises $R^2$
@@ -422,7 +422,7 @@ Table~\ref{tab:ablation} fixes the model and folds and changes only the
 features. Set B (sum, count $\leq31$, three sorted numbers) is no better than
 the raw columns: correlation ranking finds only the birthday signal. Set C
 beats both in all 8 folds for both models (paired $p\leq0.0003$; bootstrap CIs
-exclude 0). B catches up only by keeping nearly all our features ($k=34$: Ridge
+exclude 0). B nears C only by keeping nearly all our features ($k=34$: Ridge
 0.76, GBM 0.81), so the gain lies in the features, not their selection.
 History (D$'$) and identity (E) are each worth 0.10--0.13 ($p<0.001$); A--C add nothing once E is present,
 yet A--D alone reach 0.60: a few named features carry most of what 49
