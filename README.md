@@ -268,6 +268,7 @@ python src/next_draw_demo.py --draws data/processed/draws_lotto649.csv --out rep
 python src/llm_analysis.py --tickets data/llm/qwen05b_tickets.jsonl --out report    # LLM 玩家 vs 真人（H6）、組 F
 python src/seq_model.py --draws data/processed/draws_lotto649.csv --out report      # 序列模型 grid（需要 GPU，我們在 Kaggle 跑：kaggle/lotto_kaggle.ipynb）
 python src/test_eval.py --draws data/processed/draws_lotto649.csv --out report      # H5＋測試集一次性評估
+python src/judge_followup_cv.py --draws data/processed/draws_lotto649.csv --out report # LLM judge 追加分析（只用訓練期，約 5 分鐘）
 ```
 
 需要的套件：`numpy`、`pandas`、`scipy`、`scikit-learn`、`matplotlib`；序列模型和 LLM 玩家另外需要 `torch`、`transformers`。
@@ -294,6 +295,8 @@ report/results_seq.json             序列模型 12 組設定的 CV 結果與最
 report/results_llm_qwen7b.json      7B LLM 玩家分析
 src/test_eval.py                    H5（只用訓練期）＋測試集一次性評估（2023–2026，465 期）
 report/results_test.json            test_eval.py 的輸出（log 在 report/test_eval_log.txt）
+src/judge_followup_cv.py            LLM judge 追加分析（只用訓練期）：ablation 顯著性、Set B 的 k、GBM grid、熱門端兩種修正
+report/results_judge_followup.json  judge_followup_cv.py 的輸出
 src/effects_forest.py               圖 3：所有特徵效果的 forest plot（讀 results_train.json）
 kaggle/lotto_kaggle.ipynb           在 Kaggle GPU 上跑 LLM 生成與序列模型 grid
 kaggle/lotto_kaggle_dataset.zip     上傳成 Kaggle Dataset 用（程式＋處理過的資料表，不含原始 JSON）
