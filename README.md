@@ -269,6 +269,8 @@ python src/llm_analysis.py --tickets data/llm/qwen05b_tickets.jsonl --out report
 python src/seq_model.py --draws data/processed/draws_lotto649.csv --out report      # 序列模型 grid（需要 GPU，我們在 Kaggle 跑：kaggle/lotto_kaggle.ipynb）
 python src/test_eval.py --draws data/processed/draws_lotto649.csv --out report      # H5＋測試集一次性評估
 python src/judge_followup_cv.py --draws data/processed/draws_lotto649.csv --out report # LLM judge 追加分析（只用訓練期，約 5 分鐘）
+python src/judge_followup2_cv.py --draws data/processed/draws_lotto649.csv --out report # 第二輪：nested 選 α 與 GBM、Set B 細 k（只用訓練期，約 20 分鐘）
+python src/judge_hot_tail.py --draws data/processed/draws_lotto649.csv --out report # 熱門端低估是否超過均值回歸（只用訓練期）
 ```
 
 需要的套件：`numpy`、`pandas`、`scipy`、`scikit-learn`、`matplotlib`；序列模型和 LLM 玩家另外需要 `torch`、`transformers`。
@@ -297,6 +299,10 @@ src/test_eval.py                    H5（只用訓練期）＋測試集一次性
 report/results_test.json            test_eval.py 的輸出（log 在 report/test_eval_log.txt）
 src/judge_followup_cv.py            LLM judge 追加分析（只用訓練期）：ablation 顯著性、Set B 的 k、GBM grid、熱門端兩種修正
 report/results_judge_followup.json  judge_followup_cv.py 的輸出
+src/judge_followup2_cv.py           第二輪追加分析：Ridge α 與 GBM 18 組設定的 nested 選擇、Set B k=3–10 與入選特徵
+report/results_judge_followup2.json judge_followup2_cv.py 的輸出
+src/judge_hot_tail.py               熱門端低估：殘差偏態、上下尾不對稱、預測前 10% 的偏差（month-block bootstrap CI）
+report/results_hot_tail.json        judge_hot_tail.py 的輸出
 src/effects_forest.py               圖 3：所有特徵效果的 forest plot（讀 results_train.json）
 kaggle/lotto_kaggle.ipynb           在 Kaggle GPU 上跑 LLM 生成與序列模型 grid
 kaggle/lotto_kaggle_dataset.zip     上傳成 Kaggle Dataset 用（程式＋處理過的資料表，不含原始 JSON）
