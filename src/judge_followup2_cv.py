@@ -1,4 +1,4 @@
-"""Second round of follow-up CV analyses (LLM judge run 2026-12-21). Training period only.
+"""Second round of follow-up CV analyses (course feedback, 2026-12-21). Training period only.
 
   1. Nested selection of the Ridge alpha and of the 18-setting GBM grid: for every outer fold,
      the setting is chosen by an inner expanding CV over the last 4 training years.

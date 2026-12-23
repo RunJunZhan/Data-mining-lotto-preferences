@@ -2,7 +2,7 @@
 ### 用 20 年大樂透的「中獎注數」反推玩家的選號偏好
 
 - NYCU Data Mining Final Project（Regression，附一個決策門檻）
-- 狀態：**資料下載、獎項定義驗證、每期資料表、train/test 切分完成**（2026-12-14）；**train 期間的模型試算完成，方法改為序列模型＋LLM 模擬玩家**（2026-12-16，見 §4.2、§5.1、§10）。正式模型尚未開始
+- 狀態：**資料下載、獎項定義驗證、每期資料表、train/test 切分完成**（2026-12-14）；**train 期間的模型試算完成，方法改為序列模型**（2026-12-16，見 §4.2、§5.1、§10）。正式模型尚未開始
 - 資料類別：**Tabular / 時間序列**，一筆資料 = 一期大樂透開獎
 - 本文件同時是**預先登記**：§5 列出的決定都在建立任何模型之前固定，之後的修改會註明日期與原因
 
@@ -102,7 +102,6 @@
 | **D 情境** | 開獎日期的月份、日期有沒有被開出（例如 12/25 開出 12 和 25）；頭獎累積金額；本期注數 | 追逐日期；頭獎累積時臨時玩家變多 |
 | **D′ 開獎歷史** | 這期號碼在前 1／2／3／5／10 期出現幾次；上期特別號有沒有被開出；近 50 期的出現次數；平均和最長「幾期沒開」；超過 20 期沒開的號碼數 | 玩家會看上期和近期的開獎結果選號（賭徒謬誤、追熱門號、等冷門號）。**序列模型（§5.1）會直接從原始歷史學，不用這些手工特徵** |
 | **E 號碼本身** | 49 個號碼的 one-hot | 模型係數 = **每個號碼的人氣** |
-| **F LLM 模擬玩家** | 叫 LLM 扮演不同年齡、性別、生日的台灣大樂透玩家選號（有些 prompt 會附上上期號碼），用模擬出的數萬組號碼算出每期的「模擬人氣指數」 | 類似 HW1 用 GPT-2 surprisal 當特徵：用預訓練模型對人類行為的「直覺」當特徵 |
 
 **事先的假設**（在 §6 檢驗）：
 - **H1**：生日偏好是最強的訊號（組 A 單獨就能解釋大部分變異）。
@@ -110,7 +109,6 @@
 - **H3**：上期開出的號碼這期比較熱門（「熱手」）還是比較冷門（「賭徒謬誤」）？Clotfelter & Cook (1993) 在美國樂透發現玩家會避開剛開出的號碼。**train 試算支持賭徒謬誤（§4.2）**。
 - **H4**：頭獎累積很高時，臨時玩家多半用電腦選號，偏好效應會變弱（組 A 的效果和頭獎累積金額有交互作用）。**train 試算有初步證據：銷售量高的期數，偏好效應較弱（§4.2）**。
 - **H5**：電腦選號越來越普遍，偏好效應逐年變弱。
-- **H6**：LLM 模擬出的選號也有生日偏好、避開 4、賭徒謬誤，但程度和真人不同。LLM 模擬人氣能在組 A～E 之外提供額外資訊。
 
 ---
 
@@ -176,7 +174,6 @@
 | **Simple** | 單一特徵的線性回歸：≤ 31 的個數；號碼總和 | |
 | **Strong** | ① Ridge：組 A～E＋D′（試算 0.80，可解釋，係數就是每個號碼的人氣）；② gradient boosting（LightGBM） | 前半學期 |
 | **主方法：序列模型** | 輸入過去 K 期的開獎（每期是 49 維 0/1 向量＋特別號），用小型 Transformer（SASRec 架構）或 GRU 編碼，輸出這期 49 個號碼各自的人氣，再加總開出的 6 個號碼得到人氣指數。號碼本身的特徵（組 A～C）當成號碼的 embedding 輸入 | 推薦系統的序列推薦（Caser、SASRec）、Transformer |
-| **新特徵：LLM 模擬玩家** | 組 F。加進 strong baseline 和主方法，看它在其他特徵之外有沒有貢獻（H6） | LLM：prompting、in-context learning、persona |
 | **對照：FM** | Factorization Machine，號碼的 embedding 內積代表配對交互作用 | 推薦系統的 MF |
 | **對照：GNN** | 49 個號碼是節點，邊是**事先定義的關係**（連號、同尾數、能湊成日期如 3 和 15、選號單上相鄰）；一期開獎是 6 個節點的子圖，GCN 或 GAT 加 pooling 做圖層級回歸 | GNN（graph-level prediction、GAT） |
 
@@ -185,14 +182,8 @@
 **資料量的限制**：train 只有 1,730 期，而且整條歷史只有一條。序列模型要很小（例如 1～2 層、hidden 32～64）、加 dropout 和 early stopping，超參數只用 §5.2 的逐年驗證選。如果它只和 Ridge＋手工歷史特徵打平，代表手工特徵已經抓到大部分，這也是要報告的結論。
 
 **消融實驗**（評分表的 Set A/B/C），兩個方向：
-- **特徵**（固定用 Ridge）：A → ＋B → ＋C → ＋D → ＋E → ＋D′ → ＋F，看每一組多解釋多少（H1、H2、H3、H6）
+- **特徵**（固定用 Ridge）：A → ＋B → ＋C → ＋D → ＋E → ＋D′，看每一組多解釋多少（H1、H2、H3）
 - **模型**（固定用全部特徵）：人氣相加 → FM → GNN → gradient boosting → 序列模型，看是「贏在特徵」還是「贏在模型」
-
-**LLM 模擬玩家的做法（計畫）**：
-- prompt：「你是一位 {年齡} 歲、{性別}、生日 {月/日} 的台灣大樂透玩家，請選 6 個號碼」；一半的 prompt 附上「上期開出 …」
-- 每種設定生成多組，總共數萬組號碼。用 API 呼叫小型模型（本機顯卡 MX250 只有 2 GB，跑不動大模型），或在 CPU 上跑 0.5B～1.5B 的開源模型
-- 用模擬號碼算出每期的模擬普獎注數，再換算成模擬人氣指數
-- 另外直接比較 LLM 和真人的偏好：生日號碼比例、4 和 8、會不會避開上期號碼（H6）
 
 **決策門檻**：預測 `pop > 0` 就判為「熱門組合」。門檻固定為 0，代表「比隨機選號更熱門」，有明確意義，不在 test 上調整。
 
@@ -214,7 +205,7 @@
 | 標籤 | 普獎的人氣指數；伍獎為次要標籤 | 雜訊最小、獎金固定（§2.3） |
 | 切分 | 2023-01-01 之前 train、之後 test | §5.2 |
 | 外部測試 | 威力彩玖獎，2010-09-09 之後 | §5.4 |
-| 主方法（2026-12-16 修改） | 序列模型；Ridge 改為 strong baseline；加入 LLM 模擬玩家、FM、GNN | §4.2 的 train 試算，沒有用到 test |
+| 主方法（2026-12-16 修改） | 序列模型；Ridge 改為 strong baseline；加入 FM、GNN | §4.2 的 train 試算，沒有用到 test |
 
 **H4 的限制**：「銷售量大時偏好效應變弱」可以有兩種解釋，資料分不開：① 電腦選號的比例變高；② 臨時玩家的偏好本來就比較弱。只用中獎注數，只能看到「有意識選號的比例 × 偏好強度」的乘積，報告時兩種都要寫。
 
@@ -253,7 +244,7 @@
 | 序列模型（attention，K=10） | 0.788 | 未測（CV 已輸給 Ridge） |
 
 - 最終模型 test precision 0.829，達到預先定的 0.80 門檻。
-- H1（生日號碼）、H2（8 吉利、4/14/44 不吉利）、H3（避開上期號碼）成立；H4 部分成立；H5（偏好隨年份減弱）不成立；H6（LLM 玩家）部分成立。
+- H1（生日號碼）、H2（8 吉利、4/14/44 不吉利）、H3（避開上期號碼）成立；H4 部分成立；H5（偏好隨年份減弱）不成立。
 
 ---
 
@@ -265,15 +256,14 @@ python src/pilot_eda.py --raw data/raw --out data/processed/draws_lotto649.csv  
 python src/pilot_train_cv.py --draws data/processed/draws_lotto649.csv           # §4.2 train 期間的模型試算（含 FM，CPU 約數分鐘）
 python src/report_train.py --draws data/processed/draws_lotto649.csv --out report  # report 的所有 train 期間數字和圖（不讀 test）
 python src/next_draw_demo.py --draws data/processed/draws_lotto649.csv --out report # 頭獎分獎校正＋替下一期所有組合打分數
-python src/llm_analysis.py --tickets data/llm/qwen05b_tickets.jsonl --out report    # LLM 玩家 vs 真人（H6）、組 F
 python src/seq_model.py --draws data/processed/draws_lotto649.csv --out report      # 序列模型 grid（需要 GPU，我們在 Kaggle 跑：kaggle/lotto_kaggle.ipynb）
 python src/test_eval.py --draws data/processed/draws_lotto649.csv --out report      # H5＋測試集一次性評估
-python src/judge_followup_cv.py --draws data/processed/draws_lotto649.csv --out report # LLM judge 追加分析（只用訓練期，約 5 分鐘）
+python src/judge_followup_cv.py --draws data/processed/draws_lotto649.csv --out report # 第一輪追加分析（只用訓練期，約 5 分鐘）
 python src/judge_followup2_cv.py --draws data/processed/draws_lotto649.csv --out report # 第二輪：nested 選 α 與 GBM、Set B 細 k（只用訓練期，約 20 分鐘）
 python src/judge_hot_tail.py --draws data/processed/draws_lotto649.csv --out report # 熱門端低估是否超過均值回歸（只用訓練期）
 ```
 
-需要的套件：`numpy`、`pandas`、`scipy`、`scikit-learn`、`matplotlib`；序列模型和 LLM 玩家另外需要 `torch`、`transformers`。
+需要的套件：`numpy`、`pandas`、`scipy`、`scikit-learn`、`matplotlib`；序列模型另外需要 `torch`。
 
 原始資料不在 repo 裡（使用條款不明），請先用第一行的 `download_lotto.py` 下載。
 
@@ -289,22 +279,17 @@ report/figs/eda.pdf                 圖 1
 report/results_train.json           report_train.py 的完整輸出
 src/next_draw_demo.py               實際應用：頭獎分獎校正（Poisson）＋替 2023 第一期的 1,398 萬組號碼打分數
 src/seq_model.py                    序列模型（每個號碼一條歷史序列，共用 GRU / self-attention），逐年 CV
-src/llm_players.py                  LLM 模擬玩家選號（本機 Qwen2.5-0.5B；Kaggle 上用 7B）
-src/llm_analysis.py                 LLM vs 真人（H6）、組 F 特徵的 CV 評估、圖 2
-data/llm/qwen05b_tickets.jsonl      0.5B 模型生成的票（1,263 張有效，只有「不附上期號碼」的 prompt）
-data/llm/qwen7b_tickets.jsonl       7B 模型生成的票（Kaggle；3,000 張不附上期＋2,016 張附上期號碼）
 report/results_seq.json             序列模型 12 組設定的 CV 結果與最終比較（Kaggle GPU）
-report/results_llm_qwen7b.json      7B LLM 玩家分析
 src/test_eval.py                    H5（只用訓練期）＋測試集一次性評估（2023–2026，465 期）
 report/results_test.json            test_eval.py 的輸出（log 在 report/test_eval_log.txt）
-src/judge_followup_cv.py            LLM judge 追加分析（只用訓練期）：ablation 顯著性、Set B 的 k、GBM grid、熱門端兩種修正
+src/judge_followup_cv.py            第一輪追加分析（只用訓練期）：ablation 顯著性、Set B 的 k、GBM grid、熱門端兩種修正
 report/results_judge_followup.json  judge_followup_cv.py 的輸出
 src/judge_followup2_cv.py           第二輪追加分析：Ridge α 與 GBM 18 組設定的 nested 選擇、Set B k=3–10 與入選特徵
 report/results_judge_followup2.json judge_followup2_cv.py 的輸出
 src/judge_hot_tail.py               熱門端低估：殘差偏態、上下尾不對稱、預測前 10% 的偏差（month-block bootstrap CI）
 report/results_hot_tail.json        judge_hot_tail.py 的輸出
 src/effects_forest.py               圖 3：所有特徵效果的 forest plot（讀 results_train.json）
-kaggle/lotto_kaggle.ipynb           在 Kaggle GPU 上跑 LLM 生成與序列模型 grid
+kaggle/lotto_kaggle.ipynb           在 Kaggle GPU 上跑序列模型 grid
 kaggle/lotto_kaggle_dataset.zip     上傳成 Kaggle Dataset 用（程式＋處理過的資料表，不含原始 JSON）
 data/raw/lotto649.json              大樂透 2,195 期原始資料（2026-12-13 下載）
 data/raw/super638.json              威力彩 1,971 期原始資料（2026-12-13 下載）

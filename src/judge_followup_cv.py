@@ -1,4 +1,4 @@
-"""Follow-up CV analyses requested by the 2026-12-20 LLM judge. Training period only.
+"""Follow-up CV analyses requested by course feedback (2026-12-20). Training period only.
 
   1. Set B: sensitivity to k (top-k features by |Spearman| inside each fold)
   2. Ablation significance: paired t over the 8 folds + month-block bootstrap CI of the R^2 gap

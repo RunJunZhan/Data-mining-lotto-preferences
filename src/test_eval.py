@@ -12,8 +12,12 @@ Part 2 - test set. Design frozen before this run: models, features, alpha = 10, 
 evaluated once on the 465 test draws. Nothing below is used to change any design choice.
 The sequential model is not re-run here (needs a GPU / torch); it stays CV-only.
 
+Note (2026-12-23): an exploratory feature group evaluated in the original run was removed from the
+project; its code and its two entries in results_test.json were deleted. All other numbers in
+results_test.json come from the original single run; this script was not re-run.
+
 Usage:
-    python src/test_eval.py --draws data/processed/draws_lotto649.csv --tickets data/llm/qwen05b_tickets.jsonl --out report
+    python src/test_eval.py --draws data/processed/draws_lotto649.csv --out report
 """
 import argparse
 import json
@@ -86,7 +90,6 @@ def poisson_fit(X, y, offset, iters=50):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--draws", default="data/processed/draws_lotto649.csv")
-    ap.add_argument("--tickets", default="data/llm/qwen05b_tickets.jsonl")
     ap.add_argument("--out", default="report")
     a = ap.parse_args()
     sys.stdout.reconfigure(encoding="utf-8")
@@ -161,16 +164,6 @@ def main():
     res["H5"] = h5
 
     # ================= Part 2: test set, evaluated once =================
-    # group F (0.5B LLM, static prompts; built without any lottery label)
-    tk = pd.read_json(a.tickets, lines=True)
-    tk = tk[tk.numbers.notna() & (tk.kind == "static")]
-    cnt = np.bincount(np.array(tk.numbers.tolist()).ravel() - 1, minlength=49)
-    w_l = (cnt + 1) / (cnt.sum() + 49) * 6
-    b_l = np.log(w_l / (6 / 49))
-    b_l -= b_l.mean()
-    t["F"] = 3 / 7 * (t[E].values @ b_l)
-    s["F"] = 3 / 7 * (s[E].values @ b_l)
-
     R = ridge(10)
     lr = lambda: LinearRegression()
     specs = {  # name: (factory, columns)
@@ -184,7 +177,6 @@ def main():
         "Ours: GBM, A-E + D'": (gbm, E + A + B + C + D + DH),
         "Ours: Ridge, A-E + D'": (R, E + A + B + C + D + DH),
         "Ridge A-D + D' (no one-hot)": (R, A + B + C + D + DH),
-        "Ridge A-D + D' + F": (R, A + B + C + D + DH + ["F"]),
     }
     pred = {}
     for k, sp in specs.items():
@@ -207,9 +199,6 @@ def main():
                   "Ours: GBM, A-E + D'"]:
         g = month_boot(ys, [fin, pred[other]], months, r2gap)
         sig[f"final_vs_{other}"] = dict(gap=float(r2gap(ys, fin, pred[other])), ci=ci(g))
-    g = month_boot(ys, [pred["Ridge A-D + D' + F"], pred["Ridge A-D + D' (no one-hot)"]], months, r2gap)
-    sig["F_gain_noE"] = dict(gap=float(r2gap(ys, pred["Ridge A-D + D' + F"], pred["Ridge A-D + D' (no one-hot)"])),
-                             ci=ci(g))
 
     def prec(yy, pp):
         ph = pp > 0
